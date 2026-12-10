@@ -1,0 +1,17 @@
+# Build & installer outputs (distributed via GitHub Releases)
+Source/bin/
+Source/obj/
+SelfContained/
+Installer/*.exe
+*.pdb
+*.user
+*.suo
+
+# IDE & temporary files
+.vs/
+.vscode/
+.idea/
+.workbuddy-ai/
+scratch/
+*.tmp
+*.log

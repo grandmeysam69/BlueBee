@@ -1,0 +1,708 @@
+<Window x:Class="BlueDrop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="BlueBee"
+        Width="492"
+        SizeToContent="Height"
+        MinWidth="460"
+        MinHeight="380"
+        MaxHeight="740"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        WindowStartupLocation="CenterScreen"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI, Tahoma"
+        AllowDrop="True"
+        DragOver="Window_DragOver"
+        Drop="Window_Drop"
+        UseLayoutRounding="True">
+
+    <Window.Resources>
+        <!-- Custom Gradient ProgressBar -->
+        <Style x:Key="ModernProgressBarStyle" TargetType="ProgressBar">
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="Minimum" Value="0"/>
+            <Setter Property="Maximum" Value="100"/>
+            <Setter Property="Background" Value="#DCE7F7"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4" ClipToBounds="True">
+                            <Grid x:Name="PART_Track">
+                                <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="4">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="#1D9BF0" Offset="0"/>
+                                            <GradientStop Color="#1D5CE8" Offset="0.65"/>
+                                            <GradientStop Color="#10B981" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Gentle Floating Bee Animation -->
+        <Storyboard x:Key="BeeFloatStoryboard" RepeatBehavior="Forever" AutoReverse="True">
+            <DoubleAnimation Storyboard.TargetName="BeeTransform" Storyboard.TargetProperty="Y"
+                             From="-4" To="4" Duration="0:0:1.6">
+                <DoubleAnimation.EasingFunction>
+                    <SineEase EasingMode="EaseInOut"/>
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+    </Window.Resources>
+
+    <!-- Outer Shadow Padding -->
+    <Grid Margin="14">
+        <Border x:Name="WindowCard" CornerRadius="24" BorderBrush="#D8E5F8" BorderThickness="1"
+                MouseLeftButtonDown="WindowCard_MouseLeftButtonDown">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0.4,1">
+                    <GradientStop Color="#FFFFFF" Offset="0"/>
+                    <GradientStop Color="#F8FBFF" Offset="0.65"/>
+                    <GradientStop Color="#EEF5FF" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.22" Color="#0A1E3D"/>
+            </Border.Effect>
+
+            <Grid x:Name="WindowCardContentGrid" SizeChanged="WindowCardContentGrid_SizeChanged">
+                <!-- Soft Pastel Cloud Waves & Accents -->
+                <Canvas IsHitTestVisible="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                    <!-- Top-right soft cloud -->
+                    <Path Data="M 270,0 C 290,55 340,35 375,78 C 405,115 445,85 470,130 L 470,0 Z"
+                          Fill="#DCEBFE" Opacity="0.65"/>
+                    <Ellipse Canvas.Left="288" Canvas.Top="36" Width="28" Height="22" Fill="#E1EEFE" Opacity="0.9"/>
+
+                    <!-- Bottom pastel wave -->
+                    <Path Data="M 0,435 C 95,400 185,465 300,425 C 380,395 430,430 470,415 L 470,760 L 0,760 Z"
+                          Fill="#DFECFE" Opacity="0.72"/>
+                </Canvas>
+
+                <!-- MAIN CONTENT -->
+                <Grid Margin="20,14,20,16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 1. Custom Title Bar -->
+                    <Grid Grid.Row="0" Background="Transparent" Margin="0,0,0,6">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- Hamburger Menu Button -->
+                            <Button x:Name="HamburgerButton" Style="{StaticResource IconActionButtonStyle}"
+                                    ToolTip="Options &amp; Settings" Margin="0,0,8,0" Click="OpenMenu_Click">
+                                <Path Data="M 3,5 L 17,5 M 3,10 L 17,10 M 3,15 L 17,15"
+                                      Stroke="#0F2744" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Width="16" Height="14" Stretch="Uniform"/>
+                            </Button>
+
+                            <!-- BlueBee Circle Logo -->
+                            <Border Width="28" Height="28" CornerRadius="14" Background="{StaticResource AccentGradientBrush}" Margin="0,0,8,0">
+                                <Path Data="M 5,6 L 13,13 L 9,17 L 9,1 L 13,5 L 5,12"
+                                      Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round" Width="12" Height="16" Stretch="Uniform"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+
+                            <TextBlock Text="BlueBee" FontSize="17" FontWeight="Bold" Foreground="#0F2744" VerticalAlignment="Center"/>
+
+                            <!-- Subtle live status dot -->
+                            <Border x:Name="StatusPill" Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1"
+                                    CornerRadius="10" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse x:Name="StatusDot" Width="6" Height="6" Fill="#10B981" Margin="0,0,5,0"/>
+                                    <TextBlock x:Name="StatusPillText" Text="Ready" FontSize="10.5" FontWeight="SemiBold" Foreground="#059669"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Window Minimize & Close -->
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button Style="{StaticResource IconActionButtonStyle}" ToolTip="Minimize" Click="Minimize_Click" Margin="0,0,2,0">
+                                <Path Data="M 4,10 L 14,10" Stroke="#0F2744" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Width="12" Height="12" Stretch="Uniform"/>
+                            </Button>
+                            <Button Style="{StaticResource CloseButtonStyle}" ToolTip="Close" Click="CloseApp_Click">
+                                <Path Data="M 4,4 L 14,14 M 14,4 L 4,14"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Width="12" Height="12" Stretch="Uniform"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 2. Cute BlueBee Mascot + Ready! Hero Area -->
+                    <Grid Grid.Row="1" Margin="0,4,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left: Illustrated BlueBee Vector Mascot -->
+                        <Viewbox Grid.Column="0" Width="196" Height="162" Stretch="Uniform" Margin="-4,0,6,0">
+                            <Canvas Width="210" Height="175">
+                                <Canvas.RenderTransform>
+                                    <TranslateTransform x:Name="BeeTransform" Y="0"/>
+                                </Canvas.RenderTransform>
+
+                                <!-- Dashed Flight Trail -->
+                                <Path Data="M 10,126 Q 28,136 46,118" Stroke="#7FB5F7" StrokeThickness="2.2"
+                                      StrokeDashArray="4 3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+
+                                <!-- Back Wing -->
+                                <Ellipse Canvas.Left="54" Canvas.Top="26" Width="56" Height="40" RenderTransformOrigin="0.5,0.8"
+                                         Fill="#C8E4FF" Stroke="#80BDF8" StrokeThickness="2">
+                                    <Ellipse.RenderTransform>
+                                        <RotateTransform Angle="-20"/>
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+
+                                <!-- Front Wing -->
+                                <Ellipse Canvas.Left="32" Canvas.Top="42" Width="62" Height="44" RenderTransformOrigin="0.6,0.8"
+                                         Fill="#E6F3FF" Stroke="#88C3F9" StrokeThickness="2" Opacity="0.95">
+                                    <Ellipse.RenderTransform>
+                                        <RotateTransform Angle="-8"/>
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+
+                                <!-- Wing Shine Vein -->
+                                <Path Data="M 46,66 Q 62,56 76,62" Stroke="#FFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.8"/>
+
+                                <!-- Stinger -->
+                                <Path Data="M 38,98 L 24,108 L 41,112 Z" Fill="#16264A"/>
+
+                                <!-- Chubby Bee Body (Clipped Oval with Navy Stripes) -->
+                                <Grid Canvas.Left="36" Canvas.Top="54" Width="96" Height="82">
+                                    <Grid.Clip>
+                                        <EllipseGeometry Center="48,41" RadiusX="48" RadiusY="41"/>
+                                    </Grid.Clip>
+                                    <Rectangle>
+                                        <Rectangle.Fill>
+                                            <LinearGradientBrush StartPoint="0.3,0" EndPoint="0.7,1">
+                                                <GradientStop Color="#FFE869" Offset="0"/>
+                                                <GradientStop Color="#FFC629" Offset="0.65"/>
+                                                <GradientStop Color="#F59E0B" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                    <!-- Stripes -->
+                                    <Path Data="M 14,-4 Q 2,42 18,86 L 32,86 Q 16,42 28,-4 Z" Fill="#16264A"/>
+                                    <Path Data="M 38,-4 Q 26,42 42,86 L 56,86 Q 40,42 52,-4 Z" Fill="#16264A"/>
+                                    <!-- Top highlight -->
+                                    <Ellipse Width="64" Height="22" Margin="18,6,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                             Fill="#FFFFFF" Opacity="0.28"/>
+                                </Grid>
+
+                                <!-- Body Outline -->
+                                <Ellipse Canvas.Left="36" Canvas.Top="54" Width="96" Height="82" Stroke="#16264A" StrokeThickness="2.2"/>
+
+                                <!-- Antennae -->
+                                <Path Data="M 94,55 Q 88,36 78,34" Stroke="#16264A" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                <Ellipse Canvas.Left="71" Canvas.Top="28" Width="12" Height="12" Fill="#FFC629" Stroke="#16264A" StrokeThickness="2"/>
+
+                                <Path Data="M 110,55 Q 112,35 122,30" Stroke="#16264A" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                <Ellipse Canvas.Left="117" Canvas.Top="23" Width="12" Height="12" Fill="#FFC629" Stroke="#16264A" StrokeThickness="2"/>
+
+                                <!-- Happy Face -->
+                                <Path Canvas.Left="87" Canvas.Top="76" Data="M 0,6 Q 6,-1 12,6"
+                                      Stroke="#16264A" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                <Path Canvas.Left="108" Canvas.Top="76" Data="M 0,6 Q 6,-1 12,6"
+                                      Stroke="#16264A" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+
+                                <!-- Rosy Cheeks -->
+                                <Ellipse Canvas.Left="77" Canvas.Top="86" Width="12" Height="8" Fill="#FB7185" Opacity="0.55"/>
+                                <Ellipse Canvas.Left="117" Canvas.Top="86" Width="12" Height="8" Fill="#FB7185" Opacity="0.55"/>
+
+                                <!-- Cute Smile -->
+                                <Path Canvas.Left="98" Canvas.Top="89" Data="M 0,0 Q 5,6 10,0"
+                                      Stroke="#16264A" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+
+                                <!-- Golden Sparkle Exclamation Dashes -->
+                                <Path Data="M 136,16 L 139,28" Stroke="#FBBF24" StrokeThickness="3.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                <Path Data="M 149,23 L 159,16" Stroke="#FBBF24" StrokeThickness="3.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+
+                                <!-- Big Glossy Blue Bluetooth Orb -->
+                                <Border Canvas.Left="114" Canvas.Top="70" Width="82" Height="82" CornerRadius="41">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0.15,0" EndPoint="0.85,1">
+                                            <GradientStop Color="#38A8FF" Offset="0"/>
+                                            <GradientStop Color="#1A6CF0" Offset="0.55"/>
+                                            <GradientStop Color="#1247C8" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.32" Color="#1247C8"/>
+                                    </Border.Effect>
+                                    <Grid>
+                                        <!-- Gloss highlight -->
+                                        <Ellipse Width="50" Height="22" Margin="0,6,0,0" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                                 Fill="#FFFFFF" Opacity="0.22"/>
+                                        <!-- Big Crisp White Bluetooth Icon -->
+                                        <Path Data="M 5,6 L 13,13 L 9,17 L 9,1 L 13,5 L 5,12"
+                                              Stroke="White" StrokeThickness="3.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                              StrokeLineJoin="Round" Width="34" Height="46" Stretch="Uniform"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Cute Bee Hands Hugging the Orb -->
+                                <Ellipse Canvas.Left="106" Canvas.Top="104" Width="17" Height="13" Fill="#16264A">
+                                    <Ellipse.RenderTransform><RotateTransform Angle="-15"/></Ellipse.RenderTransform>
+                                </Ellipse>
+                                <Ellipse Canvas.Left="124" Canvas.Top="72" Width="14" Height="11" Fill="#16264A">
+                                    <Ellipse.RenderTransform><RotateTransform Angle="15"/></Ellipse.RenderTransform>
+                                </Ellipse>
+                            </Canvas>
+                        </Viewbox>
+
+                        <!-- Right: Bold Status Text + Send File Button -->
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="4,0,0,0">
+                            <TextBlock x:Name="HeroTitleText" Text="Ready!" FontSize="35" FontWeight="ExtraBold"
+                                       Foreground="#0F2744" LineHeight="38"/>
+                            <TextBlock x:Name="HeroSubtitleText" Text="Waiting for files..." FontSize="14.5"
+                                       Foreground="#334155" TextWrapping="Wrap" Margin="0,3,0,14"/>
+
+                            <Button x:Name="SendFileButton" Style="{StaticResource AccentButtonStyle}"
+                                    HorizontalAlignment="Left" Padding="18,9" Click="SendFile_Click">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M 12,17 L 12,5 M 7,10 L 12,5 L 17,10 M 5,20 L 19,20"
+                                          Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round" Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Send File" FontSize="13" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="RetryButton" Visibility="Collapsed" Content="Retry Bluetooth"
+                                    Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Left"
+                                    Padding="16,8" Click="RetryButton_Click"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Dynamic Panels (Shown only during Send Picker / Active Transfer / Manual Confirm) -->
+                    <StackPanel Grid.Row="2">
+                        <!-- Device Picker Panel -->
+                        <Border x:Name="DevicePickerPanel" Visibility="Collapsed" Background="#F4F8FF" BorderBrush="#C7DAFA"
+                                BorderThickness="1" CornerRadius="16" Padding="12" Margin="0,0,0,12">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel Margin="0,0,70,0">
+                                        <TextBlock x:Name="SelectedFilesLabel" Text="Send 1 file to:" FontSize="12.5" FontWeight="Bold"/>
+                                        <TextBlock Text="Pick a Bluetooth device" FontSize="11" Foreground="{StaticResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                    <Button Content="Cancel" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                            Style="{StaticResource GhostButtonStyle}" Padding="10,4" FontSize="11.5"
+                                            Click="CancelDevicePicker_Click"/>
+                                </Grid>
+
+                                <ScrollViewer MaxHeight="135" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl x:Name="TargetDevicesList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource GhostButtonStyle}" Background="#FFFFFF"
+                                                        BorderBrush="#DCE7F7" Margin="0,0,0,6" Padding="10,8"
+                                                        HorizontalContentAlignment="Stretch" Tag="{Binding}"
+                                                        Click="SelectTargetDevice_Click">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0" Width="28" Height="28" CornerRadius="8" Background="#E0F2FE" Margin="0,0,10,0">
+                                                            <Path Data="M 7,3 L 15,3 L 15,19 L 7,19 Z M 10,16 L 12,16"
+                                                                  Stroke="#0284C7" StrokeThickness="1.7" StrokeLineJoin="Round"
+                                                                  Width="14" Height="16" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"
+                                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Grid.Column="2" Text="Send →" FontSize="11.5" FontWeight="SemiBold"
+                                                                   Foreground="#1D63ED" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+
+                                <TextBlock x:Name="NoDevicesText" Visibility="Collapsed"
+                                           Text="No paired devices found. Pair your phone in Windows Bluetooth settings first."
+                                           FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="2,4"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Live Progress Card -->
+                        <Border x:Name="ProgressPanel" Visibility="Collapsed" Background="#F4F8FF" BorderBrush="#C7DAFA"
+                                BorderThickness="1" CornerRadius="16" Padding="14,11" Margin="0,0,0,12">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,6">
+                                    <TextBlock x:Name="TransferFileNameText" Text="photo.jpg" FontSize="12.5" FontWeight="SemiBold"
+                                               Foreground="#0F2744" TextTrimming="CharacterEllipsis" Margin="0,0,60,0"/>
+                                    <TextBlock x:Name="TransferPercentText" Text="0%" FontSize="12.5" FontWeight="Bold"
+                                               Foreground="#1D63ED" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <ProgressBar x:Name="TransferProgressBar" Style="{StaticResource ModernProgressBarStyle}" Value="0"/>
+                                <Grid Margin="0,6,0,0">
+                                    <TextBlock x:Name="TransferBytesText" Text="0 KB / 0 KB" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                    <TextBlock x:Name="TransferSpeedText" Text="" FontSize="11.5" FontWeight="SemiBold"
+                                               Foreground="#059669" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <Button x:Name="CancelSendButton" Visibility="Collapsed" Content="Cancel Transfer"
+                                        Style="{StaticResource GhostButtonStyle}" HorizontalAlignment="Center"
+                                        Margin="0,8,0,0" Padding="14,5" FontSize="11.5" Click="CancelSend_Click"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Manual Accept/Decline Card -->
+                        <Border x:Name="ConfirmPanel" Visibility="Collapsed" Background="#F0F9FF" BorderBrush="#38BDF8"
+                                BorderThickness="1" CornerRadius="16" Padding="12" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock x:Name="ConfirmTitleText" Text="Incoming file from Phone" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="ConfirmMetaText" Text="image.jpg • 2.4 MB" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,10" TextTrimming="CharacterEllipsis"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0" Content="Accept" Click="AcceptIncoming_Click" Padding="0,7"
+                                            Style="{StaticResource AccentButtonStyle}"/>
+                                    <Button Grid.Column="2" Content="Decline" Click="DeclineIncoming_Click" Padding="0,7"
+                                            Style="{StaticResource GhostButtonStyle}"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- 3. Save-to Pill Card (Matching Mockup!) -->
+                    <Border Grid.Row="3" Background="#EEF4FD" BorderBrush="#DCE8FA" BorderThickness="1"
+                            CornerRadius="18" Padding="14,11" Margin="0,0,0,12" Effect="{StaticResource CardShadowEffect}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Cute Golden Folder with Heart -->
+                            <Viewbox Grid.Column="0" Width="36" Height="32" Margin="2,0,12,0">
+                                <Canvas Width="40" Height="34">
+                                    <Path Data="M 2,6 C 2,3.8 3.8,2 6,2 L 14,2 L 18,6 L 34,6 C 36.2,6 38,7.8 38,10 L 38,28 C 38,30.2 36.2,32 34,32 L 6,32 C 3.8,32 2,30.2 2,28 Z"
+                                          Fill="#FBBF24" Stroke="#D97706" StrokeThickness="1.4"/>
+                                    <Path Data="M 2,11 L 38,11 L 38,28 C 38,30.2 36.2,32 34,32 L 6,32 C 3.8,32 2,30.2 2,28 Z"
+                                          Fill="#FDE047" Stroke="#D97706" StrokeThickness="1.2"/>
+                                    <Path Canvas.Left="13" Canvas.Top="16"
+                                          Data="M 7,12 C 7,12 1,8 1,4 C 1,2 2.5,0.5 4.5,0.5 C 5.7,0.5 6.6,1.1 7,2 C 7.4,1.1 8.3,0.5 9.5,0.5 C 11.5,0.5 13,2 13,4 C 13,8 7,12 7,12 Z"
+                                          Fill="#EA580C" Opacity="0.82"/>
+                                </Canvas>
+                            </Viewbox>
+
+                            <Border Grid.Column="1" Width="1.2" Height="30" Background="#CBD8EE" Margin="0,0,12,0"/>
+
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <TextBlock Text="Save to:" FontSize="12" Foreground="#475569"/>
+                                <TextBlock x:Name="SavePathPillText" Text="Downloads\Bluetooth" FontSize="15.5" FontWeight="Bold"
+                                           Foreground="#0F2744" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+
+                            <Button Grid.Column="3" Style="{StaticResource IconActionButtonStyle}" Width="38" Height="36"
+                                    ToolTip="Open folder" Click="OpenFolder_Click">
+                                <Path Data="M 3,6 L 9,6 L 11,8 L 19,8 L 19,17 L 3,17 Z"
+                                      Stroke="#0F2744" StrokeThickness="1.8" StrokeLineJoin="Round" Fill="Transparent"
+                                      Width="22" Height="20" Stretch="Uniform"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- 4. Transfers List + Bottom Tagline -->
+                    <StackPanel Grid.Row="4">
+                        <!-- Transfers Header & List (Only shown once transfers happen, keeping idle window super clean!) -->
+                        <StackPanel x:Name="TransfersSection" Visibility="Collapsed" Margin="0,0,0,10">
+                            <Grid Margin="4,0,4,6">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Transfers" FontSize="12.5" FontWeight="Bold" Foreground="#334155"/>
+                                    <Border Background="#DBEAFE" CornerRadius="8" Padding="7,1.5" Margin="7,0,0,0">
+                                        <TextBlock x:Name="CountBadgeText" Text="0" FontSize="11" FontWeight="Bold" Foreground="#1D63ED"/>
+                                    </Border>
+                                </StackPanel>
+                                <Button Content="Clear" HorizontalAlignment="Right" Style="{StaticResource GhostButtonStyle}"
+                                        Padding="9,2" FontSize="11" Click="ClearHistory_Click"/>
+                            </Grid>
+
+                            <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl x:Name="ReceivedFilesList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#FFFFFF" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                                    BorderThickness="1" CornerRadius="12" Padding="10,8" Margin="0,0,0,6"
+                                                    MouseLeftButtonDown="FileCard_MouseLeftButtonDown" Cursor="Hand">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <Border Grid.Column="0" Width="36" Height="36" CornerRadius="9"
+                                                            Background="{Binding BadgeBackground}" Margin="0,0,10,0">
+                                                        <TextBlock Text="{Binding BadgeText}" FontSize="10" FontWeight="Bold"
+                                                                   Foreground="{Binding BadgeForeground}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding DirectionArrow}" FontSize="12" FontWeight="Bold"
+                                                                       Foreground="{Binding DirectionBrush}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding FileName}" FontSize="12.5" FontWeight="SemiBold"
+                                                                       Foreground="#0F2744" TextTrimming="CharacterEllipsis"
+                                                                       ToolTip="{Binding FullPath}" MaxWidth="250"/>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding Subtitle}" FontSize="11"
+                                                                   Foreground="#64748B" TextTrimming="CharacterEllipsis"
+                                                                   Margin="0,1,0,0"/>
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Button Style="{StaticResource IconActionButtonStyle}" ToolTip="Open file"
+                                                                Tag="{Binding}" Click="OpenFile_Click" Width="28" Height="28">
+                                                            <Path Data="M 10,6 L 18,6 L 18,14 M 18,6 L 9,15 M 14,18 L 6,18 L 6,10"
+                                                                  Stroke="#475569" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                                  Width="14" Height="14" Stretch="Uniform"/>
+                                                        </Button>
+                                                        <Button Style="{StaticResource IconActionButtonStyle}" ToolTip="Show in Explorer"
+                                                                Tag="{Binding}" Click="RevealFile_Click" Width="28" Height="28">
+                                                            <Path Data="M 3,6 L 9,6 L 11,8 L 19,8 L 19,17 L 3,17 Z"
+                                                                  Stroke="#475569" StrokeThickness="1.7" StrokeLineJoin="Round" Fill="Transparent"
+                                                                  Width="14" Height="14" Stretch="Uniform"/>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+
+                        <!-- Bottom Tagline -->
+                        <TextBlock Text="—  Share files. Instantly!  —" FontSize="12.5" FontStyle="Italic"
+                                   Foreground="#475569" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- CLICKABLE HEART BUTTON (Bottom-Left) -->
+                <Button HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="18,0,0,10"
+                        Width="28" Height="28" Cursor="Hand" ToolTip="Other Projects"
+                        FocusVisualStyle="{x:Null}" Click="OpenAbout_Click">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="HeartBd" Background="Transparent" CornerRadius="14">
+                                <Path x:Name="HeartIcon"
+                                      Data="M 8,14 C 8,14 1,9 1,4.5 C 1,2.2 2.8,0.5 5,0.5 C 6.4,0.5 7.5,1.2 8,2.2 C 8.5,1.2 9.6,0.5 11,0.5 C 13.2,0.5 15,2.2 15,4.5 C 15,9 8,14 8,14 Z"
+                                      Fill="#A8C9F8" Width="15" Height="14" Stretch="Uniform"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="HeartBd" Property="Background" Value="#DCEBFE"/>
+                                    <Setter TargetName="HeartIcon" Property="Fill" Value="#FB7185"/>
+                                    <Setter TargetName="HeartIcon" Property="Width" Value="17"/>
+                                    <Setter TargetName="HeartIcon" Property="Height" Value="16"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="HeartIcon" Property="Width" Value="14"/>
+                                    <Setter TargetName="HeartIcon" Property="Height" Value="13"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+
+                <!-- HAMBURGER SLIDE-OVER DRAWER OVERLAY -->
+                <Grid x:Name="MenuOverlay" Visibility="Collapsed">
+                    <Border x:Name="MenuBackdrop" Background="#480F2744" Opacity="0"
+                            MouseLeftButtonDown="MenuBackdrop_MouseLeftButtonDown"/>
+
+                    <Border x:Name="MenuDrawer" HorizontalAlignment="Left" Width="284"
+                            CornerRadius="23,20,20,23" BorderBrush="#D8E5F8" BorderThickness="0,0,1,0"
+                            Padding="18,16">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0.2,1">
+                                <GradientStop Color="#FFFFFF" Offset="0"/>
+                                <GradientStop Color="#F4F9FF" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Border.RenderTransform>
+                            <TranslateTransform x:Name="MenuDrawerTransform" X="-290"/>
+                        </Border.RenderTransform>
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="24" ShadowDepth="4" Direction="0" Opacity="0.16" Color="#0F2744"/>
+                        </Border.Effect>
+
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Top" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <TextBlock Text="BlueBee Options" FontSize="16" FontWeight="Bold" Foreground="#0F2744"/>
+                                    <TextBlock x:Name="DeviceNameText" Text="PC Bluetooth" FontSize="11" Foreground="{StaticResource TextMutedBrush}"/>
+                                </StackPanel>
+                                <Button HorizontalAlignment="Right" Width="32" Height="32" Padding="0"
+                                        Style="{StaticResource GhostButtonStyle}" Click="CloseMenu_Click" ToolTip="Close">
+                                    <Path Data="M 5,5 L 15,15 M 15,5 L 5,15" Stroke="#475569" StrokeThickness="1.8"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="12" Height="12" Stretch="Uniform"/>
+                                </Button>
+                            </Grid>
+
+                            <Border DockPanel.Dock="Bottom" Background="#F8FAFC" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                    BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,12,0,0">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,6">
+                                        <TextBlock Text="Activity Log" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <Button Content="Open Log" HorizontalAlignment="Right" Style="{StaticResource GhostButtonStyle}"
+                                                Padding="9,3" FontSize="11" Click="OpenLog_Click"/>
+                                    </Grid>
+                                    <TextBlock x:Name="ActivityLogText" Text="Listening for Bluetooth..." FontSize="11"
+                                               Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                        BorderThickness="1" CornerRadius="12" Padding="12,10" Margin="0,0,0,10">
+                                    <Grid>
+                                        <StackPanel Margin="0,0,52,0">
+                                            <TextBlock Text="Discoverable" FontSize="13" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Only needed when pairing new phones" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="DiscoverableToggle" Style="{StaticResource ModernSwitchStyle}"
+                                                  HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                  Checked="DiscoverableToggle_Changed" Unchecked="DiscoverableToggle_Changed"/>
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                        BorderThickness="1" CornerRadius="12" Padding="12,10" Margin="0,0,0,10">
+                                    <Grid>
+                                        <StackPanel Margin="0,0,52,0">
+                                            <TextBlock Text="Auto-Accept" FontSize="13" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Receive files without prompt" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="AutoAcceptToggle" Style="{StaticResource ModernSwitchStyle}"
+                                                  HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                  Checked="AutoAcceptToggle_Changed" Unchecked="AutoAcceptToggle_Changed"/>
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                        BorderThickness="1" CornerRadius="12" Padding="12,10" Margin="0,0,0,10">
+                                    <Grid>
+                                        <StackPanel Margin="0,0,52,0">
+                                            <TextBlock Text="Start with Windows" FontSize="13" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Launch automatically on sign-in" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="StartWithWindowsToggle" Style="{StaticResource ModernSwitchStyle}"
+                                                  HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                  Checked="StartWithWindowsToggle_Changed" Unchecked="StartWithWindowsToggle_Changed"/>
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                        BorderThickness="1" CornerRadius="12" Padding="12,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Save Folder" FontSize="13" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="SavePathText" Text="Downloads\Bluetooth" FontSize="11.5"
+                                                   Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"
+                                                   Margin="0,3,0,10"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Button Grid.Column="0" Content="Change" Style="{StaticResource GhostButtonStyle}" Click="ChangeFolder_Click"/>
+                                            <Button Grid.Column="2" Content="Open" Style="{StaticResource GhostButtonStyle}" Click="OpenFolder_Click"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <!-- OTHER PROJECTS POPUP OVERLAY -->
+                <Grid x:Name="AboutOverlay" Visibility="Collapsed">
+                    <Border x:Name="AboutBackdrop" Background="#480F2744" Opacity="0"
+                            MouseLeftButtonDown="AboutBackdrop_MouseLeftButtonDown"/>
+
+                    <Border x:Name="AboutCard" Width="320" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            CornerRadius="20" BorderBrush="#D8E5F8" BorderThickness="1" Padding="20,18"
+                            RenderTransformOrigin="0.5,0.5">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0.3,1">
+                                <GradientStop Color="#FFFFFF" Offset="0"/>
+                                <GradientStop Color="#F4F9FF" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Border.RenderTransform>
+                            <ScaleTransform x:Name="AboutCardScale" ScaleX="0.92" ScaleY="0.92"/>
+                        </Border.RenderTransform>
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="26" ShadowDepth="6" Opacity="0.22" Color="#0A1E3D"/>
+                        </Border.Effect>
+
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="30" Height="30" CornerRadius="15" Background="#FFE4E6" Margin="0,0,10,0">
+                                        <Path Data="M 8,14 C 8,14 1,9 1,4.5 C 1,2.2 2.8,0.5 5,0.5 C 6.4,0.5 7.5,1.2 8,2.2 C 8.5,1.2 9.6,0.5 11,0.5 C 13.2,0.5 15,2.2 15,4.5 C 15,9 8,14 8,14 Z"
+                                              Fill="#F43F5E" Width="14" Height="13" Stretch="Uniform"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="Other Projects" FontSize="16" FontWeight="Bold" Foreground="#0F2744" VerticalAlignment="Center"/>
+                                </StackPanel>
+
+                                <Button Style="{StaticResource CloseButtonStyle}" Width="30" Height="30" HorizontalAlignment="Right"
+                                        ToolTip="Close" Click="CloseAbout_Click">
+                                    <Path Data="M 4,4 L 14,14 M 14,4 L 4,14"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Width="11" Height="11" Stretch="Uniform"/>
+                                </Button>
+                            </Grid>
+
+                            <TextBlock Text="Check out my other tools and open-source projects on GitHub:"
+                                       FontSize="12.5" Foreground="#475569" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                            <Button Style="{StaticResource GhostButtonStyle}" Background="#EEF4FD" BorderBrush="#C7DAFA"
+                                    Padding="12,10" HorizontalContentAlignment="Stretch" Click="OpenGithubLink_Click" Margin="0,0,0,2">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="https://github.com/grandmeysam69" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="#1D63ED" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <Path Grid.Column="1" Data="M 10,6 L 18,6 L 18,14 M 18,6 L 9,15 M 14,18 L 6,18 L 6,10"
+                                          Stroke="#1D63ED" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Width="14" Height="14" Stretch="Uniform" Margin="8,0,0,0"/>
+                                </Grid>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
